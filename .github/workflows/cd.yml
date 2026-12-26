@@ -8,6 +8,10 @@ jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -20,4 +24,11 @@ jobs:
       - name: Build
         run: ./scripts/buildprod.sh
 
-          
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/30219768130/locations/global/workloadIdentityPools/github/providers/my-repo
+          service_account: cloud-run-deployer@learn-cd-518911.iam.gserviceaccount.com
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
