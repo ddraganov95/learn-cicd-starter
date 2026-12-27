@@ -11,6 +11,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     steps:
       - name: Check out code
@@ -20,22 +23,30 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.1"
+      
+      - name: Install goose
+        run: go install github.com/pressly/goose/v3/cmd/goose@latest
 
       - name: Build
         run: ./scripts/buildprod.sh
+
+
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/30219768130/locations/global/workloadIdentityPools/github/providers/my-repo
           service_account: cloud-run-deployer@learn-cd-518911.iam.gserviceaccount.com
-
+      
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v3
       
       - name: Build and push Docker image
         run: gcloud builds submit --tag us-central1-docker.pkg.dev/learn-cd-518911/notely-ar-repo/notely:latest .  
-            
+      
+      - name: Migrations
+        run: ./scripts/migrateup.sh 
+        
       - name: Deploy to Cloud Run
         run: |
           gcloud run deploy notely \
